@@ -7,7 +7,7 @@ using System.Text.Json;
 
 class Student
 {
-    public int Id { get; set; }      // MSSV
+    public int Id { get; set; }      // Student ID
     public string FullName { get; set; }
     public string Phone { get; set; }
     public string Email { get; set; }
@@ -39,7 +39,7 @@ class Program
             Console.WriteLine("2. Search by ID");
             Console.WriteLine("3. Sort by ID");
             Console.WriteLine("4. Sort by Full Name");
-            Console.WriteLine("5. Edit student");
+            Console.WriteLine("5. Edit student (except ID)");
             Console.WriteLine("6. Delete student");
             Console.WriteLine("7. Show all students");
             Console.WriteLine("0. Exit");
@@ -118,8 +118,20 @@ class Program
     // ===== Features =====
     static void Add()
     {
-        if (!PromptIntInRange("Student ID", 23120000, 23120999, out int id)) return;
-        if (students.Any(s => s.Id == id)) { Console.WriteLine("❌ ID already exists!"); return; }
+        int id;
+
+        // Loop until valid & unique ID
+        while (true)
+        {
+            if (!PromptIntInRange("Student ID", 23120000, 23120999, out id)) return;
+
+            if (students.Any(s => s.Id == id))
+            {
+                Console.WriteLine("❌ This ID already exists! Enter a different one or press 'q' to cancel.");
+                continue; // ask again
+            }
+            break; // valid and unique
+        }
 
         if (!PromptText("Full Name", out string name)) return;
         if (!PromptRegex("Phone", PhoneRegex, "9-11 digits", out string phone)) return;
@@ -129,6 +141,7 @@ class Program
         SaveToFile();
         Console.WriteLine("✅ Student added successfully!");
     }
+
 
     static void Search()
     {
@@ -142,18 +155,38 @@ class Program
 
     static void Edit()
     {
-        if (!PromptIntInRange("Enter ID to edit", 23120000, 23120999, out int id)) return;
+        if (!PromptIntInRange("Enter current Student ID to edit", 23120000, 23120999, out int id)) return;
         var st = students.FirstOrDefault(x => x.Id == id);
         if (st == null) { Console.WriteLine("❌ Not found!"); return; }
 
-        if (!PromptText("New Name", out string name)) return;
+        // Ask if user wants to change ID
+        Console.Write("Do you want to change the Student ID? (y/n): ");
+        var ans = Console.ReadLine()?.Trim().ToLower();
+
+        if (ans == "y")
+        {
+            if (!PromptIntInRange("Enter new Student ID", 23120000, 23120999, out int newId)) return;
+
+            if (students.Any(s => s.Id == newId && s != st))
+            {
+                Console.WriteLine("❌ This ID already exists! Cannot change.");
+                return;
+            }
+            st.Id = newId;
+        }
+
+        if (!PromptText("New Full Name", out string name)) return;
         if (!PromptRegex("New Phone", PhoneRegex, "9-11 digits", out string phone)) return;
         if (!PromptRegex("New Email", EmailRegex, "name@gmail.com", out string email)) return;
 
-        st.FullName = name; st.Phone = phone; st.Email = email;
+        st.FullName = name;
+        st.Phone = phone;
+        st.Email = email;
+
         SaveToFile();
-        Console.WriteLine("✅ Updated!");
+        Console.WriteLine("✅ Student updated successfully!");
     }
+
 
     static void Delete()
     {
