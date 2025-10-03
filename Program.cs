@@ -5,68 +5,67 @@ using System.Text.RegularExpressions;
 using System.IO;
 using System.Text.Json;
 
-class SinhVien
+class Student
 {
-    public int MSSV { get; set; }
-    public string HoTen { get; set; }
-    public string Tel { get; set; }
-    public string Mail { get; set; }
+    public int Id { get; set; }      // MSSV
+    public string FullName { get; set; }
+    public string Phone { get; set; }
+    public string Email { get; set; }
 
-    public SinhVien(int mssv, string hoTen, string tel, string mail)
+    public Student(int id, string fullName, string phone, string email)
     {
-        MSSV = mssv; HoTen = hoTen; Tel = tel; Mail = mail;
+        Id = id; FullName = fullName; Phone = phone; Email = email;
     }
 
-    public void Xuat() => Console.WriteLine($"{MSSV} - {HoTen} - {Tel} - {Mail}");
+    public void Print() => Console.WriteLine($"{Id} - {FullName} - {Phone} - {Email}");
 }
 
 class Program
 {
-    static List<SinhVien> danhSach = new List<SinhVien>();
-    static readonly string filePath = "sinhvien.json";
-    static readonly Regex TelRegex = new Regex(@"^\d{9,11}$");
-    static readonly Regex MailRegex = new Regex(@"^[a-zA-Z0-9._%+-]+@gmail\.com$");
+    static List<Student> students = new List<Student>();
+    static readonly string filePath = "students.json";
+    static readonly Regex PhoneRegex = new Regex(@"^\d{9,11}$");
+    static readonly Regex EmailRegex = new Regex(@"^[a-zA-Z0-9._%+-]+@gmail\.com$");
 
     static void Main()
     {
-        // Đọc file khi bắt đầu
         LoadFromFile();
 
-        Console.WriteLine("Mẹo: Gõ 'q' để hủy và quay về MENU.\n");
+        Console.WriteLine("Tip: Type 'q' at any input to cancel and return to the main menu.\n");
         while (true)
         {
             Console.WriteLine("\n===== MENU =====");
-            Console.WriteLine("1. Thêm sinh viên");
-            Console.WriteLine("2. Tìm kiếm theo MSSV");
-            Console.WriteLine("3. Sắp xếp theo MSSV");
-            Console.WriteLine("4. Sắp xếp theo Họ Tên");
-            Console.WriteLine("5. Sửa thông tin sinh viên");
-            Console.WriteLine("6. Xóa sinh viên");
-            Console.WriteLine("7. Xuất danh sách");
-            Console.WriteLine("0. Thoát");
-            Console.Write("Chọn: ");
+            Console.WriteLine("1. Add student");
+            Console.WriteLine("2. Search by ID");
+            Console.WriteLine("3. Sort by ID");
+            Console.WriteLine("4. Sort by Full Name");
+            Console.WriteLine("5. Edit student");
+            Console.WriteLine("6. Delete student");
+            Console.WriteLine("7. Show all students");
+            Console.WriteLine("0. Exit");
+            Console.Write("Choose: ");
 
-            if (!int.TryParse(Console.ReadLine(), out int chon)) { Console.WriteLine("Chọn không hợp lệ!"); continue; }
+            if (!int.TryParse(Console.ReadLine(), out int choice)) { Console.WriteLine("Invalid choice!"); continue; }
 
-            switch (chon)
+            switch (choice)
             {
-                case 1: Them(); break;
-                case 2: Tim(); break;
-                case 3: SapXepMSSV(); break;
-                case 4: SapXepHoTen(); break;
-                case 5: Sua(); break;
-                case 6: Xoa(); break;
-                case 7: XuatDS(); break;
+                case 1: Add(); break;
+                case 2: Search(); break;
+                case 3: SortById(); break;
+                case 4: SortByName(); break;
+                case 5: Edit(); break;
+                case 6: Delete(); break;
+                case 7: ShowAll(); break;
                 case 0: return;
-                default: Console.WriteLine("Chọn không hợp lệ!"); break;
+                default: Console.WriteLine("Invalid choice!"); break;
             }
         }
     }
 
-    // ====== Lưu / Đọc file ======
+    // ===== File Handling =====
     static void SaveToFile()
     {
-        string json = JsonSerializer.Serialize(danhSach, new JsonSerializerOptions { WriteIndented = true });
+        string json = JsonSerializer.Serialize(students, new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(filePath, json);
     }
 
@@ -75,102 +74,102 @@ class Program
         if (File.Exists(filePath))
         {
             string json = File.ReadAllText(filePath);
-            danhSach = JsonSerializer.Deserialize<List<SinhVien>>(json) ?? new List<SinhVien>();
+            students = JsonSerializer.Deserialize<List<Student>>(json) ?? new List<Student>();
         }
     }
 
-    // ====== Hàm nhập liệu có kiểm tra ======
-    static bool TryPromptIntInRange(string label, int min, int max, out int value)
+    // ===== Input Helpers =====
+    static bool PromptIntInRange(string label, int min, int max, out int value)
     {
         while (true)
         {
-            Console.Write($"{label} ({min}-{max}) [q để hủy]: ");
+            Console.Write($"{label} ({min}-{max}) [q to cancel]: ");
             var s = Console.ReadLine()?.Trim();
             if (s == "q") { value = 0; return false; }
             if (int.TryParse(s, out value) && value >= min && value <= max) return true;
-            Console.WriteLine("❌ Không hợp lệ, nhập lại!");
+            Console.WriteLine("❌ Invalid, try again!");
         }
     }
 
-    static bool TryPromptRegex(string label, Regex regex, string note, out string value)
+    static bool PromptRegex(string label, Regex regex, string note, out string value)
     {
         while (true)
         {
-            Console.Write($"{label} ({note}) [q để hủy]: ");
+            Console.Write($"{label} ({note}) [q to cancel]: ");
             var s = Console.ReadLine()?.Trim();
             if (s == "q") { value = ""; return false; }
             if (!string.IsNullOrEmpty(s) && regex.IsMatch(s)) { value = s; return true; }
-            Console.WriteLine("❌ Không hợp lệ, nhập lại!");
+            Console.WriteLine("❌ Invalid, try again!");
         }
     }
 
-    static bool TryPromptText(string label, out string value)
+    static bool PromptText(string label, out string value)
     {
         while (true)
         {
-            Console.Write($"{label} [q để hủy]: ");
+            Console.Write($"{label} [q to cancel]: ");
             var s = Console.ReadLine()?.Trim();
             if (s == "q") { value = ""; return false; }
             if (!string.IsNullOrEmpty(s)) { value = s; return true; }
-            Console.WriteLine("❌ Không hợp lệ!");
+            Console.WriteLine("❌ Cannot be empty!");
         }
     }
 
-    // ====== Chức năng ======
-    static void Them()
+    // ===== Features =====
+    static void Add()
     {
-        if (!TryPromptIntInRange("MSSV", 23120000, 23120999, out int mssv)) return;
-        if (danhSach.Any(sv => sv.MSSV == mssv)) { Console.WriteLine("❌ MSSV đã tồn tại!"); return; }
+        if (!PromptIntInRange("Student ID", 23120000, 23120999, out int id)) return;
+        if (students.Any(s => s.Id == id)) { Console.WriteLine("❌ ID already exists!"); return; }
 
-        if (!TryPromptText("Họ tên", out string hoTen)) return;
-        if (!TryPromptRegex("SĐT", TelRegex, "9-11 chữ số", out string tel)) return;
-        if (!TryPromptRegex("Email", MailRegex, "name@gmail.com", out string mail)) return;
+        if (!PromptText("Full Name", out string name)) return;
+        if (!PromptRegex("Phone", PhoneRegex, "9-11 digits", out string phone)) return;
+        if (!PromptRegex("Email", EmailRegex, "name@gmail.com", out string email)) return;
 
-        danhSach.Add(new SinhVien(mssv, hoTen, tel, mail));
+        students.Add(new Student(id, name, phone, email));
         SaveToFile();
-        Console.WriteLine("✅ Thêm thành công!");
+        Console.WriteLine("✅ Student added successfully!");
     }
 
-    static void Tim()
+    static void Search()
     {
-        if (!TryPromptIntInRange("Nhập MSSV cần tìm", 23120000, 23120999, out int mssv)) return;
-        var sv = danhSach.FirstOrDefault(x => x.MSSV == mssv);
-        if (sv != null) sv.Xuat(); else Console.WriteLine("❌ Không tìm thấy!");
+        if (!PromptIntInRange("Enter ID to search", 23120000, 23120999, out int id)) return;
+        var st = students.FirstOrDefault(x => x.Id == id);
+        if (st != null) st.Print(); else Console.WriteLine("❌ Not found!");
     }
 
-    static void SapXepMSSV() { danhSach = danhSach.OrderBy(x => x.MSSV).ToList(); SaveToFile(); Console.WriteLine("✅ Đã sắp xếp MSSV"); }
-    static void SapXepHoTen() { danhSach = danhSach.OrderBy(x => x.HoTen).ToList(); SaveToFile(); Console.WriteLine("✅ Đã sắp xếp Họ tên"); }
+    static void SortById() { students = students.OrderBy(x => x.Id).ToList(); SaveToFile(); Console.WriteLine("✅ Sorted by ID"); }
+    static void SortByName() { students = students.OrderBy(x => x.FullName).ToList(); SaveToFile(); Console.WriteLine("✅ Sorted by Name"); }
 
-    static void Sua()
+    static void Edit()
     {
-        if (!TryPromptIntInRange("Nhập MSSV cần sửa", 23120000, 23120999, out int mssv)) return;
-        var sv = danhSach.FirstOrDefault(x => x.MSSV == mssv);
-        if (sv == null) { Console.WriteLine("❌ Không tìm thấy!"); return; }
+        if (!PromptIntInRange("Enter ID to edit", 23120000, 23120999, out int id)) return;
+        var st = students.FirstOrDefault(x => x.Id == id);
+        if (st == null) { Console.WriteLine("❌ Not found!"); return; }
 
-        if (!TryPromptText("Tên mới", out string ten)) return;
-        if (!TryPromptRegex("SĐT mới", TelRegex, "9-11 chữ số", out string tel)) return;
-        if (!TryPromptRegex("Email mới", MailRegex, "name@gmail.com", out string mail)) return;
+        if (!PromptText("New Name", out string name)) return;
+        if (!PromptRegex("New Phone", PhoneRegex, "9-11 digits", out string phone)) return;
+        if (!PromptRegex("New Email", EmailRegex, "name@gmail.com", out string email)) return;
 
-        sv.HoTen = ten; sv.Tel = tel; sv.Mail = mail;
+        st.FullName = name; st.Phone = phone; st.Email = email;
         SaveToFile();
-        Console.WriteLine("✅ Đã cập nhật!");
+        Console.WriteLine("✅ Updated!");
     }
 
-    static void Xoa()
+    static void Delete()
     {
-        if (!TryPromptIntInRange("Nhập MSSV cần xóa", 23120000, 23120999, out int mssv)) return;
-        var sv = danhSach.FirstOrDefault(x => x.MSSV == mssv);
-        if (sv == null) { Console.WriteLine("❌ Không tìm thấy!"); return; }
+        if (!PromptIntInRange("Enter ID to delete", 23120000, 23120999, out int id)) return;
+        var st = students.FirstOrDefault(x => x.Id == id);
+        if (st == null) { Console.WriteLine("❌ Not found!"); return; }
 
-        danhSach.Remove(sv);
+        students.Remove(st);
         SaveToFile();
-        Console.WriteLine("✅ Đã xóa!");
+        Console.WriteLine("✅ Deleted!");
     }
 
-    static void XuatDS()
+    static void ShowAll()
     {
-        if (!danhSach.Any()) { Console.WriteLine("Danh sách trống."); return; }
-        Console.WriteLine("\n--- Danh sách sinh viên ---");
-        foreach (var sv in danhSach) sv.Xuat();
+        if (!students.Any()) { Console.WriteLine("No students in the list."); return; }
+        Console.WriteLine("\n--- Student List ---");
+        foreach (var st in students) st.Print();
     }
 }
